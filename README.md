@@ -4,6 +4,8 @@ Platewise processes still images and videos locally. It groups repeated vehicle 
 
 ## Start here
 
+For Chrome access from other computers on an isolated network, see the [private HTTP server guide](deploy/linux-http/README.md). Download Platewise-Server-2.2.7-x64.tar from the Linux release. It shares all jobs without authentication or encryption.
+
 - [Linux and OpenShift 2.2.7](https://github.com/liorongoi/LPR/releases/tag/v2.2.7-linux-openshift) includes both Linux installers, the HA kit, Jenkins images and the matching GitLab project.
 - [Windows and benchmarks](https://github.com/liorongoi/LPR/releases/tag/v2.2.7) includes the Windows installers and the benchmark collection.
 - [Windows installation](Platewise-Release/01-Windows/WINDOWS-USER.md) and [batch review and deletion](Platewise-Release/04-Training/Batch-review.md)
