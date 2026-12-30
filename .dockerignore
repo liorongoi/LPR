@@ -17,3 +17,9 @@ deploy/*
 
 !deploy/offline_check.py
 !deploy/VERSION
+!deploy/linux/
+deploy/linux/*
+!deploy/linux/ports.py
+!deploy/linux-http/
+deploy/linux-http/*
+!deploy/linux-http/http_server.py

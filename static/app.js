@@ -331,7 +331,7 @@ async function refresh() {
     notifyMatches()
     render()
     if ($('#notice').textContent === 'Waiting for local server…') $('#notice').textContent = ''
-  } catch (e) { if(id===generation){console.error(e); $('#notice').textContent = 'Waiting for local server…'} }
+  } catch (e) { if(id===generation){console.error(e); $('#notice').textContent = e.message?.includes('cookies')?e.message:'Waiting for local server…'} }
   finally {clearTimeout(timeout)}
 }
 async function poll() { await refresh(); setTimeout(poll,1300) }
@@ -452,7 +452,13 @@ async function setupWorkspace(){
       try{localStorage.setItem(pref,option.checked?'1':'0')}catch{}
       notifyMatches()
     }
-    $('.local').innerHTML='<i></i>'+(settings.shared?'Company workspace':'Local processing')
+    $('.local').innerHTML='<i></i>'+(settings.privateProfile?'My jobs · This browser':settings.shared?'Company workspace':'Local processing')
+    if(settings.privateProfile){
+      const note=document.createElement('p')
+      note.className='meta'
+      note.textContent='Jobs belong to this Chrome profile. Watchlists and training are shared. Keep site cookies to return to your jobs.'
+      $('#queue .queueTools').after(note)
+    }
     $('#drop span').textContent='One or more files · Up to '+settings.maxMiB+' MiB each'
     if(!settings.admin){
       $('#saveList').hidden=true

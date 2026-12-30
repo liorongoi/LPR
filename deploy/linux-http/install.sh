@@ -32,7 +32,7 @@ if ! command -v docker >/dev/null; then
   systemctl enable --now platewise-engine.service
   docker info >/dev/null
 fi
-img=platewise-offline:2.2.7-http
+img=platewise-offline:2.2.8-http
 name=platewise-http
 if docker container inspect "$name" >/dev/null 2>&1; then fail 'Already installed. Use ./status.sh or uninstall first.'; fi
 docker load -i app.tar.gz

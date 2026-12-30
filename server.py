@@ -331,7 +331,7 @@ def partial_minimum(value):
     return int(value)
 
 
-def upload(stream, size, args):
+def upload(stream, size, args, profile=None):
     name = args.get('name','')
     ext = Path(name).suffix.lower()
     mode = args.get('mode','guided')
@@ -355,6 +355,8 @@ def upload(stream, size, args):
                index=0, progress=0, total=1, error='', sampling='', frames=[])
     if shutil.disk_usage(DATA).free<size+256*1024**2:
         raise ValueError('Insufficient local storage.')
+    if profile:
+        job['profile']=profile
     safety.audit(DATA,actor.get(),'upload started',key)
     record(job,'uploaded')
     folder = DATA/key
@@ -381,6 +383,7 @@ def upload(stream, size, args):
 
 class Handler:
     def __init__(self,environ,start):
+        self.profile=environ.get('platewise.profile')
         self.headers={k[5:].replace('_','-').title():v for k,v in environ.items() if k.startswith('HTTP_')}
         self.headers['Content-Length']=environ.get('CONTENT_LENGTH') or '0'
         self.rfile=environ['wsgi.input']
@@ -429,6 +432,14 @@ class Handler:
                     self.headers.get('Sec-Fetch-Site','none') not in ('none','same-origin')):
                 return self.send({'error':'Request origin rejected'},code=403)
             user,admin='workstation',True
+        if self.profile:
+            user='profile-'+self.profile
+            # One ownership check covers every direct URL, including media and mutations.
+            scoped=re.match(r'^/(?:api/jobs|media|report)/([^/]*)',path)
+            if scoped:
+                with condition:
+                    if JOBS.get(scoped[1],{}).get('profile')!=self.profile:
+                        raise KeyError()
         self.admin=admin
         actor.set(user)
         if self.command=='POST':
@@ -465,7 +476,7 @@ class Handler:
                 persist(job)
             return self.send({'ok':True})
         if path=='/api/settings':
-            return self.send(dict(account=safety.digest(actor.get()),admin=self.admin,shared=bool(ORIGIN),localAlert=LOCAL_ALERT,maxMiB=MAX_BYTES//1048576))
+            return self.send(dict(account=safety.digest(actor.get()),admin=self.admin,privateProfile=bool(self.profile),shared=bool(ORIGIN),localAlert=LOCAL_ALERT,maxMiB=MAX_BYTES//1048576))
         if path=='/health':
             ok=(cluster.healthy() if cluster else engine.is_alive() and shutil.disk_usage(DATA).free>256*1024**2)
             return self.send({'ready':ok},code=200 if ok else 503)
@@ -562,7 +573,7 @@ class Handler:
                     persist(j)
                 return self.send({'ok':True})
             if path=='/api/jobs':
-                return self.send(upload(self.rfile,int(self.headers.get('Content-Length',0)),args))
+                return self.send(upload(self.rfile,int(self.headers.get('Content-Length',0)),args,self.profile))
             m = re.fullmatch('/api/jobs/([a-f0-9]{32})/([a-z]+)',path)
             if m:
                 length=int(self.headers.get('Content-Length',0))
@@ -581,7 +592,7 @@ class Handler:
                     cards=review_cards(job)))
         elif path=='/api/jobs':
             with condition:
-                ordered=sorted(JOBS.values(),key=submission_order)
+                ordered=sorted((j for j in JOBS.values() if not self.profile or j.get('profile')==self.profile),key=submission_order)
                 if args.get('export')=='excel':
                     selected=args.get('job')
                     return self.send([row for j in ordered if j['status']=='done' and not j['crop']

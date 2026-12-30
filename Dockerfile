@@ -17,6 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -r
 USER platewise
 COPY *.py ./
 COPY deploy/active_directory.py deploy/directory.example.json deploy/
+COPY deploy/linux/ports.py deploy/linux/
+COPY deploy/linux-http/http_server.py deploy/linux-http/
 RUN python -m unittest -v
 FROM base AS app
 COPY *.py ./

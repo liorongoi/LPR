@@ -1,5 +1,10 @@
-"""Explicit private IPv4 HTTP profile. All admitted clients share one workspace."""
+"""Explicit private IPv4 HTTP profile. Each browser profile owns its jobs."""
+import hashlib
+import hmac
+from http.cookies import SimpleCookie, CookieError
 import ipaddress
+import re
+import secrets
 import os
 import sys
 
@@ -16,7 +21,36 @@ def settings(ip,clients):
     return address,networks
 
 
-def protect(app,address,networks,port):
+def profile_key(folder):
+    path=folder/'profile.key'
+    if not path.exists():
+        with path.open('xb') as stream:
+            stream.write(secrets.token_bytes(32))
+            stream.flush()
+            os.fsync(stream.fileno())
+    key=path.read_bytes()
+    if len(key)!=32:
+        raise RuntimeError('Recover the profile key from the server backup.')
+    return key
+
+
+def protect(app,address,networks,port,key):
+    cookie_name=f'platewise_{port}'
+    def signature(value):
+        return hmac.digest(key,value.encode('ascii'),'sha256').hex()
+
+    def profile_cookie(env):
+        jar=SimpleCookie()
+        try:
+            jar.load(env.get('HTTP_COOKIE',''))
+        except CookieError:
+            return None
+        if cookie_name in jar:
+            match=re.fullmatch(r'([a-f0-9]{64})[.]([a-f0-9]{64})',jar[cookie_name].value)
+            if match and hmac.compare_digest(signature(match[1]),match[2]):
+                return match[1]
+        return None
+
     authority=f'{address}:{port}'
     origin='http://'+authority
     def gateway(env,start):
@@ -35,7 +69,25 @@ def protect(app,address,networks,port):
         local=dict(env,HTTP_HOST=f'127.0.0.1:{port}')
         if 'HTTP_ORIGIN' in env:
             local['HTTP_ORIGIN']='http://'+local['HTTP_HOST']
-        return app(local,start)
+        path=env['PATH_INFO']
+        if path=='/health':
+            return app(local,start)
+        token=profile_cookie(env)
+        landing=env['REQUEST_METHOD']=='GET' and path in ('/','/static/index.html','/static/compare.html')
+        if not token:
+            if not landing:
+                start('403 Forbidden',[('Content-Type','application/json'),('Cache-Control','no-store')])
+                return [b'{"error":"Allow cookies and reopen Platewise in your usual Chrome profile."}']
+            token=secrets.token_hex(32)
+        # The bearer cookie stays out of jobs, audit entries, exports and application code.
+        local.pop('HTTP_COOKIE',None)
+        local['platewise.profile']=hashlib.sha256(token.encode('ascii')).hexdigest()
+        if not landing:
+            return app(local,start)
+        def remember(status,headers,*args):
+            cookie=f'{cookie_name}={token}.{signature(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000'
+            return start(status,headers+[('Set-Cookie',cookie)],*args)
+        return app(local,remember)
     return gateway
 
 
@@ -54,12 +106,13 @@ def main():
     server.DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
     with (server.DATA/'service.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        key=profile_key(server.DATA)
         server.restore()
         server.queue_log('starting private HTTP service')
         server.ensure_engine()
         host=f'{address}:{server.PORT}'
-        print('Shared HTTP workspace http://'+host,flush=True)
-        serve(protect(server.application,address,nets,server.PORT),listen=host,
+        print('Platewise private jobs http://'+host,flush=True)
+        serve(protect(server.application,address,nets,server.PORT,key),listen=host,
               threads=6,connection_limit=64,max_request_body_size=server.MAX_BYTES+1,channel_timeout=180)
 
 
