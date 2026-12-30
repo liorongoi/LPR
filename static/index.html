@@ -60,6 +60,7 @@
   </section>
   <div id="delivery" role="status"></div><div id="watchHits" role="alert"></div><div id="notice" role="alert"></div>
   <section id="queue"><div class="queueTools"><h2>Jobs <span id="count">0</span></h2>
+    <button id="recoveryOpen" hidden>Job recovery</button>
     <button id="restoreList" hidden>Restore jobs</button>
     <button id="removeJobs" class="danger" hidden>Delete jobs…</button>
     <button id="clearList" title="Hide completed, stopped and failed jobs on this browser. Your files stay saved.">Clear results</button>
@@ -87,6 +88,21 @@
   <div class="queueTools"><label><input type="checkbox" id="batchAll"> Select all</label>
     <span id="batchStatus" role="status"></span><button class="primary" id="batchAccept" disabled>Approve selected</button>
   </div>
+</dialog>
+<dialog id="recoveryDialog" aria-labelledby="recoveryTitle">
+  <div class="top"><h2 id="recoveryTitle">Job recovery</h2><button class="close" aria-label="Close recovery">×</button></div>
+  <section>
+    <h3>Save access to my jobs</h3>
+    <p>Save this file once. It opens your current and future jobs on this server. Anyone with this file can view and delete your jobs. Keep it private.</p>
+    <button class="primary" id="saveRecovery">Download recovery file</button>
+  </section>
+  <section>
+    <h3>Open my jobs on this computer</h3>
+    <p>Choose your saved .pwkey file. This switches the workspace in all Platewise tabs in this browser. Save the current workspace first if you need it later.</p>
+    <input hidden type="file" id="recoveryFile" accept=".pwkey">
+    <button id="restoreRecovery">Choose recovery file</button>
+    <p id="recoveryMessage" role="status"></p>
+  </section>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="top"><h2 id="guideTitle">How it works</h2><button class="close" aria-label="Close">×</button></div>

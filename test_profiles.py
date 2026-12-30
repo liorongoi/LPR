@@ -76,3 +76,43 @@ class ProfileTest(unittest.TestCase):
     def test_team_watchlist(self):
         self.call(self.a,'/api/watchlist',b'ABC1234')
         self.assertEqual(self.call(self.a,'/api/watchlist'),self.call(self.b,'/api/watchlist'))
+
+    def recover_request(self,cookie,action,data=b'',status=200):
+        response=[]
+        env=dict(HTTP_HOST=self.host,HTTP_COOKIE=cookie,PATH_INFO='/api/workspace/'+action,
+                 QUERY_STRING='',REQUEST_METHOD='POST',HTTP_X_PLATEWISE='recovery',
+                 HTTP_ORIGIN='http://'+self.host,REMOTE_ADDR='192.168.1.3',
+                 CONTENT_LENGTH=str(len(data)))
+        env['wsgi.input']=io.BytesIO(data)
+        body=b''.join(self.app(env,lambda s,h:response.extend([s,dict(h)])))
+        self.assertEqual(response[0][:3],str(status))
+        self.assertEqual(response[1]['Cache-Control'],'no-store')
+        if action=='restore' and status==200:
+            return response[1]['Set-Cookie'].split(';')[0]
+        return body
+
+    def test_restore_and_admin_reissue(self):
+        from http_server import admin_recovery
+        job=self.call(self.a,'/api/jobs?name=photo.jpg',b'x')['id']
+        key=self.recover_request(self.a,'save')
+        self.assertEqual(key,admin_recovery(self.root,job))
+        self.start()
+        self.recover_request(self.b,'restore',key[:-1]+b'!',400)
+        self.recover_request(self.b,'restore',b'x'*1000,400)
+        self.assertEqual(self.call(self.b,'/api/jobs'),[])
+        cookie=self.recover_request(self.b,'restore',key)
+        self.assertEqual(self.call(cookie,'/api/jobs')[0]['id'],job)
+        with self.assertRaises(ValueError):admin_recovery(self.root,'../')
+
+    def test_legacy_profile_upgrade(self):
+        import hashlib,hmac
+        token='a'*64
+        sig=hmac.digest(profile_key(self.root),token.encode(),'sha256').hex()
+        old='platewise_8765='+token+'.'+sig
+        job=self.call(old,'/api/jobs?name=old.jpg',b'x')['id']
+        self.assertEqual(server.JOBS[job]['profile'],hashlib.sha256(token.encode()).hexdigest())
+        upgraded=self.call(old,'/')
+        self.assertEqual(self.call(upgraded,'/api/jobs')[0]['id'],job)
+        key=self.recover_request(upgraded,'save')
+        self.app=protect(server.application,*settings('192.168.1.2','192.168.1.0/24'),8765,b'other'*8)
+        self.recover_request(self.visit(),'restore',key,400)

@@ -1,12 +1,26 @@
-# Platewise 2.2.8 for Chrome on a private network
+# Platewise 2.2.9 for Chrome on a private network
 
 Install once on a Linux x86-64 server. Other computers only need Chrome. This profile uses plain HTTP with no passwords, certificates or Active Directory. Each Chrome profile has a separate job list. Everyone shares the watchlist and training examples. Any allowed client can change these shared resources. Traffic is unencrypted. Use an isolated trusted LAN only. Never expose this service to the internet, a forwarding proxy or a public network.
 
 ## How to keep your jobs
 
-Give each person a separate Chrome profile. Use a normal window and the same server address every time. Platewise remembers the workspace with a browser cookie that renews for one year each time you open the application. Anyone using the same Chrome profile can see those jobs. Another device, a separate profile, Incognito or cleared cookies will open a different workspace. Jobs stay on the server if the cookie is lost. There is no automatic recovery or cross-device sign-in.
+Use a separate Chrome profile for each person. Open **Jobs → Job recovery → Download recovery file** once and keep the .pwkey file in private storage outside the browser. It grants access to all current and future jobs in that workspace, including deletion. Anyone with a copy can reuse it. It contains no images or job backups.
 
-Treat the browser profile as the key to the workspace. Plain HTTP cannot prevent someone who captures the cookie from impersonating the profile. Keep the server on a trusted isolated network. Back up all of /data/platewise/state, including the hidden .jobs/profile.key. Watchlists and training examples are visible to the team. Only submit examples suitable for sharing.
+After clearing cookies or moving computers, open the same server. Choose **Jobs → Job recovery → Choose recovery file** and select your .pwkey file. The browser remembers that workspace for one year, renewed when you open Platewise. Restoring switches all tabs in this Chrome profile to that workspace. Save your existing recovery file before switching. The workspaces stay separate. Your old computer still has access until you clear its Platewise cookies. Watchlists and training remain shared.
+
+Plain HTTP does not protect cookies or uploaded recovery files against interception. Only use this on a trusted isolated network. Back up all of /data/platewise/state, including the hidden .jobs/profile.key. A recovery file cannot restore deleted jobs or replace a lost server backup.
+
+## If the file and cookie are both lost
+
+Use another browser that still has access to download the file. Otherwise contact the server administrator. Only after independently verifying ownership, the administrator can identify a known private job under /data/platewise/state/.jobs and run the following from /data/Platewise-Server-2.2.9, substituting the job's 32-character folder name.
+
+    sudo ./recover.sh JOB_ID
+
+The script creates a root-only file under /data. Transfer it privately to the verified owner and remove the temporary copy. The file opens the entire workspace. A job ID alone is not proof of ownership. The command requires a running server. Unowned jobs from 2.2.7 cannot be assigned this way.
+
+## Upgrading from 2.2.8
+
+Finish active work, back up /data/platewise/state and run `sudo /data/Platewise-Server-2.2.8/uninstall.sh`. Follow the installation steps below. Use the previous server IP, port and Chrome profile. The new version recognizes the old browser cookie. Download your recovery file as soon as you see your jobs.
 
 ## Upgrading from 2.2.7
 
@@ -14,12 +28,12 @@ Finish active jobs and save reports from the old server before upgrading. Back u
 
 ## Install
 
-Copy Platewise-Server-2.2.8-x64.tar to a trusted, executable /data folder. Compare its SHA-256 with the release record before installation. Use an empty extraction directory. On the server run
+Copy Platewise-Server-2.2.9-x64.tar to a trusted, executable /data folder. Compare its SHA-256 with the release record before installation. Use an empty extraction directory. On the server run
 
 ```bash
 cd /data
-sudo tar -xf Platewise-Server-2.2.8-x64.tar
-cd Platewise-Server-2.2.8
+sudo tar -xf Platewise-Server-2.2.9-x64.tar
+cd Platewise-Server-2.2.9
 sudo ./install.sh
 ```
 
@@ -31,6 +45,6 @@ By default only the server and computers on its directly connected private subne
 
 ## Manage
 
-Run commands from /data/Platewise-Server-2.2.8. Use `sudo ./check.sh` for prerequisites, `sudo ./status.sh` to show the address, and `sudo ./uninstall.sh` to remove the application. Docker restarts the service after a reboot. For a separate /data disk, ensure it mounts before Docker starts.
+Run commands from /data/Platewise-Server-2.2.9. Use `sudo ./check.sh` for prerequisites, `sudo ./status.sh` to show the address, and `sudo ./uninstall.sh` to remove the application. Docker restarts the service after a reboot. For a separate /data disk, ensure it mounts before Docker starts.
 
 The server saves uploads, jobs, watchlists and training records under /data/platewise/state. Docker images and engine files use Docker's own storage. Back up the state directory before upgrades. Uninstall retains it and the engine. Reinstalling reuses this state. Data from a different workstation or managed installation is not imported automatically.

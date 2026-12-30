@@ -4,7 +4,7 @@ Platewise processes still images and videos locally. It groups repeated vehicle 
 
 ## Start here
 
-For Chrome access from other computers on an isolated network, see the [private HTTP server guide](deploy/linux-http/README.md). Download [Platewise Server 2.2.8](https://github.com/liorongoi/LPR/releases/tag/v2.2.8-http). Jobs belong to individual Chrome profiles. Watchlists and training are shared. This HTTP profile runs without sign-in or encryption.
+For Chrome access from other computers on an isolated network, see the [private HTTP server guide](deploy/linux-http/README.md). Download [Platewise Server 2.2.9](https://github.com/liorongoi/LPR/releases/tag/v2.2.9-http). Jobs belong to individual Chrome profiles. Use Job recovery to save a private access file for other computers. Watchlists and training are shared. This HTTP profile runs without sign-in or encryption.
 
 - [Linux and OpenShift 2.2.7](https://github.com/liorongoi/LPR/releases/tag/v2.2.7-linux-openshift) includes both Linux installers, the HA kit, Jenkins images and the matching GitLab project.
 - [Windows and benchmarks](https://github.com/liorongoi/LPR/releases/tag/v2.2.7) includes the Windows installers and the benchmark collection.

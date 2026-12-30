@@ -454,9 +454,10 @@ async function setupWorkspace(){
     }
     $('.local').innerHTML='<i></i>'+(settings.privateProfile?'My jobs · This browser':settings.shared?'Company workspace':'Local processing')
     if(settings.privateProfile){
+      $('#recoveryOpen').hidden=false
       const note=document.createElement('p')
       note.className='meta'
-      note.textContent='Jobs belong to this Chrome profile. Watchlists and training are shared. Keep site cookies to return to your jobs.'
+      note.textContent='Jobs belong to this Chrome profile. Watchlists and training are shared. Use Job recovery to save access before clearing cookies or moving computers.'
       $('#queue .queueTools').after(note)
     }
     $('#drop span').textContent='One or more files · Up to '+settings.maxMiB+' MiB each'
@@ -702,3 +703,50 @@ removeConfirm.onclick=async()=>{
   $('#listMessage').textContent=(n-errors.length)+' job(s) deleted.'+(errors.length?' '+errors.length+' failed. '+errors[0]:'')
   await refresh()
 }
+
+const recoveryDialog=$('#recoveryDialog'), recoveryMessage=$('#recoveryMessage')
+$('#recoveryOpen').onclick=()=>{
+  recoveryMessage.textContent=''
+  recoveryDialog.showModal()
+}
+const recoveryHeaders={'X-Platewise':'recovery'}
+$('#saveRecovery').onclick=async()=>{
+  const button=$('#saveRecovery')
+  button.disabled=true
+  try{
+    const response=await request('/api/workspace/save',{method:'POST',headers:recoveryHeaders})
+    const url=URL.createObjectURL(await response.blob())
+    const link=document.createElement('a')
+    link.href=url
+    link.download=response.headers.get('Content-Disposition')?.match(/Platewise-[a-f0-9]+\.pwkey/)?.[0]||'Platewise.pwkey'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(url),60000)
+    recoveryMessage.textContent='Download requested. Keep the .pwkey file somewhere private outside this browser.'
+  }catch(err){recoveryMessage.textContent=err.message}
+  finally{button.disabled=false}
+}
+$('#restoreRecovery').onclick=()=>$('#recoveryFile').click()
+$('#recoveryFile').onchange=async e=>{
+  const file=e.target.files[0]
+  e.target.value=''
+  if(!file)return
+  if(!file.name.toLowerCase().endsWith('.pwkey')||file.size!==141){
+    recoveryMessage.textContent='Choose an original Platewise .pwkey recovery file.'
+    return
+  }
+  if(jobs.length&&!confirm('Switch workspaces in this browser? Save a recovery file for your current jobs first. This will not merge or delete them.'))return
+  const button=$('#restoreRecovery')
+  button.disabled=true
+  try{
+    await request('/api/workspace/restore',{method:'POST',headers:recoveryHeaders,body:file})
+    localStorageNotice()
+    location.reload()
+  }catch(err){recoveryMessage.textContent=err.message}
+  finally{button.disabled=false}
+}
+function localStorageNotice(){
+  try{localStorage.setItem('pw.workspaceChanged',String(Date.now()))}catch{}
+}
+window.addEventListener('storage',e=>{
+  if(e.key==='pw.workspaceChanged'&&settings.privateProfile)location.reload()
+})

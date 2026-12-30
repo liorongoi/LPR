@@ -200,3 +200,7 @@ figcaption{margin-bottom:6px}
 #deleteJobs input{width:18px;height:18px;flex:none;accent-color:#ac3321}
 #removeList{max-height:45dvh;overflow:auto;border-block:1px solid var(--line);margin-bottom:12px}
 #removeStatus{margin-right:auto}
+#recoveryDialog{width:min(94%,560px)}
+#recoveryDialog section{padding:20px 24px;border-top:1px solid var(--line)}
+#recoveryDialog p{margin:8px 0 15px;color:var(--sub)}
+#recoveryMessage:empty{display:none}
