@@ -3,13 +3,24 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [[ $EUID == 0 ]] || { echo 'Run as root'; exit 1; }
 mode=${1:-local}
+if [[ $# -gt 0 && $1 != --* ]]; then shift; else mode=local; fi
+engine=no
+opts=()
+while (( $# )); do
+  case "$1" in
+    --with-engine) engine=yes; shift ;;
+    --port) [[ $# -ge 2 && -n $2 ]] || { echo 'Missing port number'; exit 2; }
+      opts=("--port=$2"); shift 2 ;;
+    *) echo 'Usage: sudo ./install.sh [local|adfs|ldaps] [--port NUMBER|auto] [--with-engine]'; exit 2 ;;
+  esac
+done
 ./check.sh "$mode"
 unset DOCKER_CONTEXT
 export DOCKER_HOST=unix:///var/run/docker.sock PATH=/opt/platewise-engine:$PATH
 d=/etc/platewise
 if [[ -f $d/mode && $(cat "$d/mode") != "$mode" ]]; then echo 'Uninstall previous profile before switching'; exit 1; fi
 if ! command -v docker >/dev/null; then
-  [[ ${2:-} == --with-engine ]] || { echo 'Add --with-engine to authorize installing the bundled Docker service'; exit 1; }
+  [[ $engine == yes ]] || { echo 'Add --with-engine to authorize installing the bundled Docker service'; exit 1; }
   install -d /opt/platewise-engine
   tar -xzf docker.tgz -C /opt/platewise-engine --strip-components=1 --no-same-owner
   install -m 644 platewise-engine.service /etc/systemd/system/
@@ -20,18 +31,33 @@ fi
 install -d -m 700 "$d"
 docker load -i app.tar.gz
 ./check.sh "$mode" --models
+if [[ $mode != local && -f $d/.env ]]; then
+  # Existing OAuth callbacks are registered against one specific origin.
+  saved=$(sed -n "s/^PLATEWISE_HTTPS_PORT='\([0-9]*\)'$/\1/p" "$d/.env")
+  saved=${saved:-443}
+  if [[ ${#opts[@]} != 0 && ${opts[0]} != "--port=$saved" ]]; then
+    echo "Existing directory configuration requires port $saved. Back up and regenerate settings before changing it."; exit 1
+  fi
+  opts=("--port=$saved")
+elif [[ -t 0 && ${#opts[@]} == 0 ]]; then
+  opts=(--prompt)
+fi
+port=$(./select-port.sh "$mode" "${opts[@]}")
+echo "Selected TCP port $port"
+internal=8765
 if [[ $mode == local ]]; then
-  docker run --pull never -d --name platewise-workstation --label app=platewise-offline --restart unless-stopped \
+  internal=$port
+  docker run -e PLATEWISE_LOCAL_PORT="$port" --pull never -d --name platewise-workstation --label app=platewise-offline --restart unless-stopped \
     --network host --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:mode=1777 \
-    -v platewise-workstation-data:/data -e TMPDIR=/data platewise-offline:2.2.6-local
+    -v platewise-workstation-data:/data -e TMPDIR=/data platewise-offline:2.2.7-local
   id=platewise-workstation
 else
   docker load -i directory.tar.gz
   install -m 600 deploy/* "$d/"
   install -m 755 docker-compose deploy/stack.sh "$d/"
-  docker run --pull never --network none --rm --user 0 -v "$d:/site:ro" platewise-offline:2.2.6-local python -c 'import json,sys; sys.exit(json.load(open("/site/directory.json"))["mode"]!=sys.argv[1])' "$mode" || { echo 'Directory profile mismatch'; exit 1; }
+  docker run --pull never --network none --rm --user 0 -v "$d:/site:ro" platewise-offline:2.2.7-local python -c 'import json,sys; sys.exit(json.load(open("/site/directory.json"))["mode"]!=sys.argv[1])' "$mode" || { echo 'Directory profile mismatch'; exit 1; }
   if [[ ! -f $d/.env ]]; then
-    docker run --pull never --network none --rm --user 0 -v "$d:/site" platewise-offline:2.2.6-local python /site/active_directory.py /site/directory.json
+    docker run --pull never --network none --rm --user 0 -v "$d:/site" platewise-offline:2.2.7-local python /site/active_directory.py /site/directory.json --https-port "$port"
   fi
   cd "$d"
   setfacl -m u:65532:r client.secret cookie.secret
@@ -39,6 +65,7 @@ else
     setfacl -m u:1001:r dex.secret bind.secret directory-ca.crt
     setfacl -m u:65532:r bridge-ca.crt
   elif [[ -f adfs-ca.crt ]]; then setfacl -m u:65532:r adfs-ca.crt; fi
+  echo "Use HTTPS port $port for the registered callback and firewall. Check the directory guide."
   ./stack.sh "$mode" config --quiet
   echo "$mode" > mode
   ./stack.sh "$mode" up --pull never --no-build -d
@@ -46,8 +73,8 @@ else
 fi
 echo "$mode" > "$d/mode"
 for n in {1..60}; do
-  if docker exec "$id" python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/health',timeout=2)" 2>/dev/null; then
-    if [[ $mode == local ]]; then echo 'Open http://127.0.0.1:8765. Use only on a dedicated workstation.'; else
+  if docker exec "$id" python -c "from urllib.request import urlopen; import sys; urlopen('http://127.0.0.1:'+sys.argv[1]+'/health',timeout=2)" "$internal" 2>/dev/null; then
+    if [[ $mode == local ]]; then echo "Open http://127.0.0.1:$port. Use only on a dedicated workstation."; else
       ./stack.sh "$mode" ps
       echo 'Application ready. Validate HTTPS, directory login and group denial before release.'
     fi

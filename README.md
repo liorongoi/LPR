@@ -4,12 +4,13 @@ Platewise processes still images and videos locally. It groups repeated vehicle 
 
 ## Start here
 
-- [Download the private release](https://github.com/liorongoi/LPR/releases/tag/v2.2.7) for offline installation packages, container archives, source snapshot and benchmark files.
+- [Linux and OpenShift 2.2.7](https://github.com/liorongoi/LPR/releases/tag/v2.2.7-linux-openshift) includes both Linux installers, the HA kit, Jenkins images and the matching GitLab project.
+- [Windows and benchmarks](https://github.com/liorongoi/LPR/releases/tag/v2.2.7) includes the Windows installers and the benchmark collection.
 - [Windows installation](Platewise-Release/01-Windows/WINDOWS-USER.md) and [batch review and deletion](Platewise-Release/04-Training/Batch-review.md)
 - [Release index](Platewise-Release/START-HERE.md), [training](Platewise-Release/04-Training) and [reports](Platewise-Release/03-Reports)
 - [Packaged OpenShift deployment instructions](Platewise-Release/08-OpenShift/README.md)
 
-The Windows User Edition is 2.2.7. The administrator installer and Linux User Edition are 2.2.6. Managed Linux and OpenShift distribution kits are 2.2.5. Use the chart and image inventory from the same packaged kit. The development files under deploy can be ahead of a published kit.
+Both Linux editions, OpenShift and Windows User Edition are 2.2.7. The Windows administrator installer is 2.2.6. See [Linux setup and port selection](Platewise-Release/05-Reference/OFFLINE.md) for the sudo installation. Use the chart and image inventory from the same packaged kit. The development files under deploy can be ahead of a published kit.
 
 ## Run from source
 

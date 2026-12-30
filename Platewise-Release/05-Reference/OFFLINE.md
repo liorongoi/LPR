@@ -1,4 +1,4 @@
-# Platewise offline deployment · x86-64 · v2.2.6
+# Platewise offline deployment · x86-64 · v2.2.7
 
 Transfer only the approved release files. Verify SHA-256 against a separately trusted copy of SHA256SUMS before executing anything. The builds are unsigned. Review software and model redistribution rights, scan the packages and sign through the company release process. No secrets or operating data are included. Keep DNS, certificates, AD credentials, validation footage and test results inside the site.
 
@@ -10,7 +10,7 @@ Jobs, watchlist and training examples remain in %LOCALAPPDATA%\Platewise. The sh
 
 ## Linux
 
-Use a trusted directory with executable permissions. Verify the outer tarball before extraction. Extract with tar -xzf Platewise-Linux-v2.2.5-x64.tar.gz and enter Platewise-Linux. The kit includes app and AD images, Compose and optional Docker Engine. Use Bash, GNU core utilities, gzip and tar. Use standard rootful Linux Docker on the local socket or a systemd host with cgroups, iptables and Docker-compatible kernel features. The bundled daemon installs under /opt/platewise-engine as platewise-engine.service. Approve host firewall changes before enabling Docker. For directory deployments provide the host acl package. Reserve at least 3 GiB free plus job storage. The app defaults to 512 MiB per upload. Larger company footage may need a higher PLATEWISE_MAX_MIB in the deployment and additional capacity.
+Use a trusted directory with executable permissions. Verify the outer tarball before extraction. Extract with tar -xzf Platewise-Linux-v2.2.7-x64.tar.gz and enter Platewise-Linux. The kit includes app and AD images, Compose and optional Docker Engine. Use Bash, GNU core utilities, gzip and tar. Use standard rootful Linux Docker on the local socket or a systemd host with cgroups, iptables and Docker-compatible kernel features. The bundled daemon installs under /opt/platewise-engine as platewise-engine.service. Approve host firewall changes before enabling Docker. For directory deployments provide the host acl package. Reserve at least 3 GiB free plus job storage. The app defaults to 512 MiB per upload. Larger company footage may need a higher PLATEWISE_MAX_MIB in the deployment and additional capacity.
 
 For an isolated single-user workstation run
 
@@ -34,3 +34,13 @@ Substitute ldaps in all three commands if using the LDAP bridge. Allow only the 
 Back up data and stop submissions. Run sudo ./uninstall.sh from the kit. The script removes the application containers and attempts to remove its image. It preserves volumes, /etc/platewise site files, shared images and Docker Engine for safe reinstallation. Separately manage the engine through IT if no longer needed. Reinstall with the same mode to reuse data. No automatic purge occurs.
 
 Before release test install, restart, uninstall and reinstall on a disposable target with internet blocked. Confirm the sample reads KX4827. Test five-minute variable-rate footage, batch throughput, rare codecs, exact and 70% partial alerts, near misses, unknown language review and desktop permission in the browser. Verify no cross-user exposure. Use unseen labeled footage to measure missed plates, wrong characters, missed alerts and false alerts separately by country and condition. Approve thresholds on site. Keep the alert window open for browser notifications.
+
+## Linux TCP ports for 2.2.7
+
+Run `sudo ./check.sh local` after extraction. With Docker running, `sudo ./check.sh local --ports` also loads the bundled image and lists free ports on this host. Add a number after --ports to test that port. Use the same mode for checks and installation.
+
+Run `sudo ./install.sh local` in a terminal. Press Enter for the first available port or type a port number from 1024 to 65535. For unattended setup use `sudo ./install.sh local --port 9123` or `sudo ./install.sh local --port auto`. Without input the default is 8765 and installation stops if occupied. Local access stays on 127.0.0.1. The Docker container keeps the setting on restart. Check the printed URL. If upgrading an existing installation, back up data, stop submissions and use the previous kit’s uninstall script first.
+
+For adfs and ldaps, the picker tests the private IPv4 address in directory.json. The HTTPS default is 443. A custom port, for example 8443, requires the firewall, public URL and registered callback to agree. Register https://plates.example.invalid:8443/oauth2/callback with the correct company hostname. The LDAPS bridge issuer uses https://login.example.invalid:8443/dex. Keep the directory service port at 636. Existing .env files retain their registered port. To change a registered port, coordinate with IT, back up the protected configuration, stop the old stack and regenerate .env and any generated dex.secret together. Keep the original secrets secure.
+
+Port checks reflect availability at the time of the check. OpenShift uses its own Service and Route. Run `sudo ./uninstall.sh` from the managed kit to remove the installation and retain the data volumes.

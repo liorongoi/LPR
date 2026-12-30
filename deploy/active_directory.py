@@ -19,11 +19,16 @@ def configure(site,client_secret='',bind_secret=''):
     if mode not in ('entra','adfs','ldaps'):
         raise ValueError('Choose entra, adfs or ldaps')
     host=safe_host(site['host'])
-    origin='https://'+host
+    port=site.get('https_port',443)
+    if type(port)!=int or not (port==443 or 1024<=port<=65535):
+        raise ValueError('Invalid HTTPS port.')
+    suffix='' if port==443 else ':'+str(port)
+    origin='https://'+host+suffix
     options=dict(PLATEWISE_HOST=host,PLATEWISE_IP=site['ip'],PLATEWISE_ADMINS=site['admins'],
         COMPANY_DOMAIN=safe_host(site['email_domain']),REVIEWER_GROUP=site['reviewer_group'],
         OIDC_CLIENT_ID=site['client_id'],IDENTITY_PROVIDER='oidc',
         OIDC_SCOPE='openid email profile',GROUP_CLAIM='groups')
+    options.update(PLATEWISE_HTTPS_PORT=str(port),PLATEWISE_PORT_SUFFIX=suffix)
     dex=None
     if mode=='entra':
         import uuid
@@ -41,7 +46,7 @@ def configure(site,client_secret='',bind_secret=''):
             raise ValueError('Supply bind.secret and a 32+ character random base64url client.secret without padding.')
         if safe_host(site['bridge_host'])==host:
             raise ValueError('Use separate login and application DNS names.')
-        issuer='https://'+safe_host(site['bridge_host'])+'/dex'
+        issuer='https://'+safe_host(site['bridge_host'])+suffix+'/dex'
         options.update(OIDC_ISSUER=issuer,OIDC_SCOPE='openid profile email groups',BRIDGE_HOST=site['bridge_host'])
         connector=dict(host=safe_host(site['dc'])+':636',insecureNoSSL=False,insecureSkipVerify=False,
             rootCA='/run/secrets/directory_ca',bindDN=site['bind_dn'],bindPW='$PLATEWISE_BIND',
@@ -58,7 +63,7 @@ def configure(site,client_secret='',bind_secret=''):
     if not address.is_private or address.is_unspecified:
         raise ValueError('Bind to a specific private address.')
     for k,v in options.items():
-        if not isinstance(v,str) or not v.strip() or any(c in v for c in ['\n','\r',"'","$",'#']):
+        if not isinstance(v,str) or (not v.strip() and k!="PLATEWISE_PORT_SUFFIX") or any(c in v for c in ['\n','\r',"'","$",'#']):
             raise ValueError('Invalid setting '+k)
     return ''.join(f"{k}='{v}'\n" for k,v in options.items()),dex
 
@@ -72,8 +77,11 @@ def write_private(path,data):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('settings',type=Path)
+    parser.add_argument('--https-port',type=int)
     args=parser.parse_args()
     site=json.loads(args.settings.read_text(encoding='utf-8'))
+    if args.https_port is not None:
+        site['https_port']=args.https_port
     here=Path(__file__).resolve().parent
     def read(key):
         return (here/key).read_text().rstrip('\r\n')

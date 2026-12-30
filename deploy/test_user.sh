@@ -6,7 +6,7 @@ id
 export PATH=/usr/bin:/bin
 mkdir -p "$HOME"
 cd /kit
-./install.sh
+./install.sh --port 9123
 ./check.sh --models
 app="$HOME/.local/opt/platewise"
 data="$HOME/.local/share/platewise"
@@ -17,7 +17,7 @@ pid=$!
 import time,urllib.request
 for i in range(60):
     try:
-        print(urllib.request.urlopen('http://127.0.0.1:8765/health',timeout=2).read())
+        print(urllib.request.urlopen('http://127.0.0.1:9123/health',timeout=2).read())
         break
     except OSError:time.sleep(.5)
 else:raise SystemExit('Health check failed')
@@ -25,7 +25,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen,Request
 from pathlib import Path
 import json
-base='http://127.0.0.1:8765'
+base='http://127.0.0.1:9123'
 assert b'/unlock' not in urlopen(base+'/',timeout=5).read()
 assert json.load(urlopen(base+'/api/settings',timeout=5))['admin']
 assert not (Path.home()/'.local/share/platewise/access-code.txt').exists()
@@ -41,7 +41,7 @@ echo retained > "$data/example"
 ./uninstall.sh
 [[ ! -e $app && $(cat "$data/example") == retained ]]
 cd /kit
-./install.sh
+./install.sh --port 9123
 [[ $(cat "$data/example") == retained ]]
 ./uninstall.sh
 echo 'User lifecycle passed'

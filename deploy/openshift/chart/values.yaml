@@ -1,5 +1,5 @@
 imageDigests:
-  app: sha256:81a70732238f049045d963da169d237efcf6b062920c30be31db2bd548a19847
+  app: sha256:3e03cacad60be45d22a13f2dd90a46fb53e8b50570cb59a0b779f5179d0c33cb
   gateway: sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424
   identity: sha256:01da265f8e371e6d3043b97829e171f3e4d53f9dc3817be15fb4fc29c92fe2a6
 registry: registry.example.invalid/security/platewise

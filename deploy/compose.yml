@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       TMPDIR: /data
-      PLATEWISE_ORIGIN: https://${PLATEWISE_HOST:?Set the private server hostname}
+      PLATEWISE_ORIGIN: https://${PLATEWISE_HOST:?Set the private server hostname}${PLATEWISE_PORT_SUFFIX:-}
       PLATEWISE_ADMINS: ${PLATEWISE_ADMINS:?Set administrator usernames}
     volumes:
       - data:/data
@@ -17,7 +17,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     ports:
-      - "${PLATEWISE_IP:?Set the private interface address}:443:443"
+      - "${PLATEWISE_IP:?Set the private interface address}:${PLATEWISE_HTTPS_PORT:-443}:443"
   identity:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
     network_mode: service:platewise
@@ -38,7 +38,7 @@ services:
       OAUTH2_PROXY_COOKIE_SECURE: "true"
       OAUTH2_PROXY_COOKIE_SAMESITE: lax
       OAUTH2_PROXY_PASS_USER_HEADERS: "true"
-      OAUTH2_PROXY_REDIRECT_URL: https://${PLATEWISE_HOST}/oauth2/callback
+      OAUTH2_PROXY_REDIRECT_URL: https://${PLATEWISE_HOST}${PLATEWISE_PORT_SUFFIX:-}/oauth2/callback
     command: ["--trusted-proxy-ip=127.0.0.1/32", "--allowed-group=${REVIEWER_GROUP:?Set the authorized group}"]
     secrets: [client,cookie]
   gateway:

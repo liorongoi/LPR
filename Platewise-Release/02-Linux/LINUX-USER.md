@@ -1,15 +1,15 @@
-# Platewise for one Linux user · Workstation v2.2.6
+# Platewise for one Linux user · Workstation v2.2.7
 
 Single-user mode opens directly without a password. Anyone who can reach the running local service can use the workspace. Use a dedicated workstation, lock the OS when away and stop Platewise when finished.
 
-Use Platewise-Linux-User-v2.2.6-x64.tar for a single-user workstation. No administrator privileges, Docker, installed Python, package manager or internet connection are needed. Use a company-approved location where your account can execute files. The app uses your OS session. Other users on the same host may reach its loopback port. Use the IT-managed private service for shared machines or mandatory application-level Active Directory authentication.
+Use Platewise-Linux-User-v2.2.7-x64.tar for a single-user workstation. No administrator privileges, Docker, installed Python, package manager or internet connection are needed. Use a company-approved location where your account can execute files. The app uses your OS session. Other users on the same host may reach its loopback port. Use the IT-managed private service for shared machines or mandatory application-level Active Directory authentication.
 
 ## Installation
 
 Compare the SHA-256 checksum with a trusted release record before running anything. The outer file is a tar archive with a compressed runtime inside. From the directory containing the archive run
 
-    sha256sum Platewise-Linux-User-v2.2.6-x64.tar
-    tar -xf Platewise-Linux-User-v2.2.6-x64.tar
+    sha256sum Platewise-Linux-User-v2.2.7-x64.tar
+    tar -xf Platewise-Linux-User-v2.2.7-x64.tar
     cd Platewise-Linux-User
     ./check.sh
     ./install.sh
@@ -32,3 +32,13 @@ Stop processing, back up the data directory, then run
 Removal deletes the managed application directory only. Do not put your own files inside it. Jobs, watchlists and training examples remain in ~/.local/share/platewise. For an update, install the new verified package after uninstalling. The downloaded archive and extracted kit can be stored separately.
 
 This is a workstation deployment. Live company footage, authentication and platform acceptance remain on-site tests. The included runtime contains Python 3.12.16, the application libraries and local models. The package is unsigned.
+
+## Choose a port
+
+After extraction, run `./check.sh` to verify prerequisites. Run `./check.sh --ports` to list available loopback ports or `./check.sh --ports 9123` to test a specific one. The standalone check temporarily extracts the bundled runtime.
+
+Run `./install.sh` in a terminal to see up to five free TCP ports. Press Enter for the first suggestion or type a port number from 1024 to 65535. For unattended setup use `./install.sh --port 9123` or `./install.sh --port auto`. Without a terminal or an explicit selection, setup checks 8765 and stops if busy.
+
+Start with `~/.local/opt/platewise/start.sh`. Use the URL it prints. If the port becomes busy later, stop Platewise and run `~/.local/opt/platewise/start.sh --select --prompt` to check alternatives. Write the chosen number to `~/.local/opt/platewise/port` and start again. The browser stores settings separately for each port.
+
+Stop the application before running `~/.local/opt/platewise/uninstall.sh`. It preserves jobs and training data.

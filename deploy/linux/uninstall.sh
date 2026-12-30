@@ -16,5 +16,5 @@ ldaps|adfs)
 *) exit 1 ;;
 esac
 rm -f mode
-docker image rm platewise-offline:2.2.6-local || echo 'App image still referenced or absent'
+docker image rm platewise-offline:2.2.7-local || echo 'App image still referenced or absent'
 echo 'Platewise removed. Data volumes, site configuration and shared dependencies retained.'

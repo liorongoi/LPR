@@ -13,9 +13,13 @@ exec 9<start.sh
 flock -sn 9 || exit 1
 py="$PWD/.venv/bin/python3.12"
 if [[ ${1:-} == --models ]]; then exec "$py" offline_check.py; fi
+if [[ ${1:-} == --select ]]; then shift; exec "$py" ports.py "$@"; fi
 export PLATEWISE_DATA="$HOME/.local/share/platewise"
 mkdir -p "$PLATEWISE_DATA"
 chmod 700 "$PLATEWISE_DATA"
 export TMPDIR="$PLATEWISE_DATA"
-echo 'Open http://127.0.0.1:8765 on this workstation. Press Ctrl+C to stop.'
+[[ -s port ]] || { echo 'Missing port configuration.'; exit 1; }
+PLATEWISE_LOCAL_PORT=$("$py" ports.py --port="$(cat port)")
+export PLATEWISE_LOCAL_PORT
+echo "Open http://127.0.0.1:$PLATEWISE_LOCAL_PORT on this workstation. Press Ctrl+C to stop."
 exec "$py" server.py

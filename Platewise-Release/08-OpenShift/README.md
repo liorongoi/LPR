@@ -1,4 +1,4 @@
-# Platewise 2.2.5 · First deployment
+# Platewise 2.2.7 · First deployment
 
 You have an empty OpenShift namespace. Create **one private GitLab project** for the deployment. Your platform team registers it with Argo CD. Keep the existing namespace. No new OpenShift project, new cluster, direct Helm installation or GitLab cluster credentials are needed.
 
@@ -74,6 +74,6 @@ oc -n "$NS" get route platewise -o jsonpath='{.spec.host}'
 
 ## Upgrading an existing GitLab deployment
 
-Use the 2.2.5 image archive and its approved inner digest for Jenkins. Review the updated images.tsv, Helm chart defaults and version in your existing project. Preserve local site settings and previous release references for rollback. Use the 2.2.5 inventory, chart and manifests together. If updating an existing branch, coordinate a release window, suspend sync, stage the new inventory and generated chart/images.yaml in a single reviewed change and verify before syncing. A new bootstrap branch without the site files can be used for an approved Jenkins publication before merging into the existing deployment. The platform team must explicitly approve any alternate build branch.
+Use the 2.2.7 image archive and its approved inner digest for Jenkins. Review the updated images.tsv, Helm chart defaults and version in your existing project. Preserve local site settings and previous release references for rollback. Use the 2.2.7 inventory, chart and manifests together. If updating an existing branch, coordinate a release window, suspend sync, stage the new inventory and generated chart/images.yaml in a single reviewed change and verify before syncing. A new bootstrap branch without the site files can be used for an approved Jenkins publication before merging into the existing deployment. The platform team must explicitly approve any alternate build branch.
 
 Matches begin as unverified suggestions. Check the source and confirm or dismiss each candidate. Desktop alerts contain no plate, filename or vehicle details. The queue remains the authoritative list. Browser permission and an open tab are required. The shared deployment continues using company sign-in.

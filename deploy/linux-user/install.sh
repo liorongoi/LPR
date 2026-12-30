@@ -2,7 +2,10 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
-[[ $# == 0 ]] || { echo 'User installation supports only the local workstation.'; exit 2; }
+opts=()
+if [[ $# == 2 && $1 == --port && -n $2 ]]; then opts=("--port=$2")
+elif [[ $# != 0 ]]; then echo 'Usage: ./install.sh [--port NUMBER|auto]'; exit 2
+elif [[ -t 0 ]]; then opts=(--prompt); fi
 bash ./check.sh
 base="$HOME/.local/opt"
 app="$base/platewise"
@@ -14,8 +17,11 @@ tar --no-same-owner -xzf runtime.tar.gz -C "$tmp"
 cp VERSION start.sh uninstall.sh "$tmp/"
 chmod 700 "$tmp/start.sh" "$tmp/uninstall.sh"
 "$tmp/start.sh" --models || { echo 'Check whether home permits execution and inspect any library errors above.'; exit 1; }
+port=$("$tmp/start.sh" --select "${opts[@]}")
+echo "$port" > "$tmp/port"
 echo 'platewise-linux-user-v1' > "$tmp/.platewise-release"
 mv -Tn "$tmp" "$app"
 [[ ! -d $tmp ]] || { echo 'Concurrent install detected.'; exit 1; }
 trap - EXIT
+echo "Address http://127.0.0.1:$port"
 echo "Installed Platewise v$(cat VERSION). Start with \"$app/start.sh\""

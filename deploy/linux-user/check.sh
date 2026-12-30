@@ -14,6 +14,14 @@ v=$(getconf GNU_LIBC_VERSION) || fail 'Requires glibc Linux.'
 sha256sum --check --quiet SHA256SUMS || fail 'Kit integrity error.'
 echo "Verified package on $v"
 app="$HOME/.local/opt/platewise"
+if [[ ${1:-} == --ports ]]; then
+  tmp=$(mktemp -d "$HOME/.platewise-check.XXXXXXXX")
+  trap 'rm -rf -- "$tmp"' EXIT
+  tar --no-same-owner -xzf runtime.tar.gz -C "$tmp"
+  cp start.sh "$tmp/"
+  "$tmp/start.sh" --select --port="${2:-auto}"
+  exit
+fi
 if [[ ${1:-} == --models ]]; then
   [[ -x $app/start.sh ]] || fail 'Run ./install.sh first.'
   exec "$app/start.sh" --models

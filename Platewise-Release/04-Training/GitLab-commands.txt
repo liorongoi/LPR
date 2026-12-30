@@ -1,4 +1,4 @@
-Platewise 2.2.5 on OpenShift
+Platewise 2.2.7 on OpenShift
 Use Bash on Linux. Run commands one at a time. Replace company-specific examples with IT-approved values.
 Slides 19–21 show YAML for your text editor. Slide 14 shows the expected checksum after the command. Slide 31 lists digests for comparison.
 
@@ -23,8 +23,8 @@ images.tsv
 site.example.yaml
 
 Stage Platewise-images-amd64.tar read-only on the Jenkins agent. Keep it outside Git.
-PW_ARCHIVE=/srv/platewise/2.2.5/Platewise-images-amd64.tar  (example agent path)
-PW_SHA256=e51257271899d71c69da45d4941eb1cdb47f115e31309d21146d0e87933b1fd8
+PW_ARCHIVE=/srv/platewise/2.2.7/Platewise-images-amd64.tar  (example agent path)
+PW_SHA256=8bd06bb9592fd9118de7615f62dc2d9b74c284d4d3aec22aded5c0fa55799717
 PW_REGISTRY=registry.corp.test/docker-local/platewise  (example JFrog prefix)
 
 After Jenkins, copy promotion/images.yaml unchanged to chart/images.yaml. Edit chart/site.yaml and commit both files together.
@@ -142,16 +142,16 @@ IT adds a Jenkins Secret file with ID platewise-jfrog-publisher. It needs read a
 
 Slide 14   12. Verify the Jenkins image archive
 ------------------------------------------------------------------------
-From platewise-gitops/, run the command below. Compare the result with the independently approved SHA-256 for Platewise 2.2.5.
+From platewise-gitops/, run the command below. Compare the result with the independently approved SHA-256 for Platewise 2.2.7.
 sha256sum ../Platewise-images-amd64.tar
 
-e51257271899d71c69da45d4941eb1cdb47f115e31309d21146d0e87933b1fd8
-Use the 64 characters above for PW_SHA256. The complete Platewise-OpenShift-HA-2.2.5-amd64.tar has a different checksum.
+8bd06bb9592fd9118de7615f62dc2d9b74c284d4d3aec22aded5c0fa55799717
+Use the 64 characters above for PW_SHA256. The complete Platewise-OpenShift-HA-2.2.7-amd64.tar has a different checksum.
 
 Slide 15   13. Ask IT to set three Jenkins environment variables
 ------------------------------------------------------------------------
 PW_ARCHIVE
-Stage the tar read-only on the agent. Enter its absolute path, for example /srv/platewise/2.2.5/Platewise-images-amd64.tar.
+Stage the tar read-only on the agent. Enter its absolute path, for example /srv/platewise/2.2.7/Platewise-images-amd64.tar.
 PW_SHA256
 Paste the exact checksum from step 12, with no filename, spaces or prefix. The supplied Jenkinsfile has no parameter form.
 PW_REGISTRY
@@ -303,9 +303,9 @@ _helpers.tpl, access.yaml, config.yaml, deployment.yaml, scaling.yaml and storag
 
 Slide 31   How to check the Jenkins output
 ------------------------------------------------------------------------
-Compare promotion/images.yaml with images.tsv. The registry must match PW_REGISTRY. These are the three image digests for 2.2.5.
+Compare promotion/images.yaml with images.tsv. The registry must match PW_REGISTRY. These are the three image digests for 2.2.7.
 app
-sha256:c2c9829a800904ef1f3bd5a9d7a0df2b23812abacbacc68cead9a9f643139284
+sha256:3e03cacad60be45d22a13f2dd90a46fb53e8b50570cb59a0b779f5179d0c33cb
 gateway
 sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424
 identity
@@ -316,7 +316,7 @@ Slide 32   If you already have a GitLab deployment
 ------------------------------------------------------------------------
 Before Jenkins
 Ask the platform team to pause sync. Keep your site settings. Review the 17 new files against your repository, including any local runner or credential names.
-Publish 2.2.5
-Agree on a reviewed release branch with IT. The Jenkins job must read the new images.tsv. Use the 2.2.5 archive and checksum from step 12.
+Publish 2.2.7
+Agree on a reviewed release branch with IT. The Jenkins job must read the new images.tsv. Use the 2.2.7 archive and checksum from step 12.
 After Jenkins
 Submit the updated files with the new chart/images.yaml and reviewed chart/site.yaml. Verify both GitLab jobs on protected main before Argo CD syncs.

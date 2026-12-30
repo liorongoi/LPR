@@ -1,4 +1,4 @@
-# Platform request · Platewise 2.2.5
+# Platform request · Platewise 2.2.7
 
 Please register Platewise using the existing company GitLab → Argo CD integration. We already have an OpenShift namespace. Please supply the approved values below and confirm readiness before production use.
 
@@ -14,7 +14,7 @@ Please register Platewise using the existing company GitLab → Argo CD integrat
 ## Jenkins and JFrog
 
 - PW_ARCHIVE is the absolute path to Platewise-images-amd64.tar pre-staged read-only on the Jenkins agent. Reserve 2 GiB free scratch. The artifact is already built. There is no need to run Docker builds or contact public registries.
-- PW_SHA256 is the approved 64-character digest of this inner archive. For this release it is e51257271899d71c69da45d4941eb1cdb47f115e31309d21146d0e87933b1fd8. Independently approve this digest before use.
+- PW_SHA256 is the approved 64-character digest of this inner archive. For this release it is 8bd06bb9592fd9118de7615f62dc2d9b74c284d4d3aec22aded5c0fa55799717. Independently approve this digest before use.
 - PW_REGISTRY is the JFrog Docker hostname and repository path, for example registry.corp.test/docker-local/platewise. No scheme or trailing slash. Keep these job settings admin-controlled.
 - Jenkins credential platewise-jfrog-publisher is a **Secret file** in containers-auth.json or Docker config.json format for the registry host, with narrowly scoped read and deploy rights. It is bound by Jenkins as JFROG_AUTH_FILE. No delete or cluster permissions. Publish the resulting promotion/images.yaml as a Jenkins artifact.
 - In GitLab Settings → CI/CD → Variables create protected APPROVED_REGISTRY with the identical prefix and protected JFROG_AUTH_FILE of type **File** containing a separate read-only registry auth JSON. Restrict these to reviewed code. Do not put secret values into Git or artifacts. The GitLab job reads manifest digests. It has no Kubernetes credentials.

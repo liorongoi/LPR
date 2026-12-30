@@ -25,6 +25,7 @@ with tarfile.open(kit/'runtime.tar.gz','w:gz',compresslevel=3) as out:
         out.add(name+'.py',filter=clean)
     for f in ['compare.html','compare.js','workbooks.js','app.js','index.html','training.js','style.css','print.js','car.jpg','platewise.ico']:
         out.add('static/'+f,filter=clean)
+    out.add('deploy/linux/ports.py','ports.py',filter=clean)
     out.add('deploy/offline_check.py','offline_check.py',filter=clean)
 import shutil
 for item in Path('deploy/linux-user').glob('*.sh'):

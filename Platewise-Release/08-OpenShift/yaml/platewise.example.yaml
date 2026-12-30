@@ -189,7 +189,7 @@ kind: Deployment
 metadata:
   name: platewise-web
   labels:
-    app.kubernetes.io/version: "2.2.5"
+    app.kubernetes.io/version: "2.2.7"
     app.kubernetes.io/component: web
     app.kubernetes.io/name: platewise
     app.kubernetes.io/instance: "platewise"
@@ -208,7 +208,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/version: "2.2.5"
+        app.kubernetes.io/version: "2.2.7"
         app.kubernetes.io/component: web
         app.kubernetes.io/name: platewise
         app.kubernetes.io/instance: "platewise"
@@ -240,7 +240,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: preflight
-          image: "registry.example.invalid/security/platewise/app@sha256:c2c9829a800904ef1f3bd5a9d7a0df2b23812abacbacc68cead9a9f643139284"
+          image: "registry.example.invalid/security/platewise/app@sha256:3e03cacad60be45d22a13f2dd90a46fb53e8b50570cb59a0b779f5179d0c33cb"
           imagePullPolicy: IfNotPresent
           command: ["python","-c","exec(open('/etc/pw/check.py').read())"]
           securityContext:
@@ -267,7 +267,7 @@ spec:
       containers:
         - name: app
           command: ["python","cluster.py","web"]
-          image: "registry.example.invalid/security/platewise/app@sha256:c2c9829a800904ef1f3bd5a9d7a0df2b23812abacbacc68cead9a9f643139284"
+          image: "registry.example.invalid/security/platewise/app@sha256:3e03cacad60be45d22a13f2dd90a46fb53e8b50570cb59a0b779f5179d0c33cb"
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -414,7 +414,7 @@ kind: Deployment
 metadata:
   name: platewise-worker
   labels:
-    app.kubernetes.io/version: "2.2.5"
+    app.kubernetes.io/version: "2.2.7"
     app.kubernetes.io/component: worker
     app.kubernetes.io/name: platewise
     app.kubernetes.io/instance: "platewise"
@@ -433,7 +433,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/version: "2.2.5"
+        app.kubernetes.io/version: "2.2.7"
         app.kubernetes.io/component: worker
         app.kubernetes.io/name: platewise
         app.kubernetes.io/instance: "platewise"
@@ -465,7 +465,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: preflight
-          image: "registry.example.invalid/security/platewise/app@sha256:c2c9829a800904ef1f3bd5a9d7a0df2b23812abacbacc68cead9a9f643139284"
+          image: "registry.example.invalid/security/platewise/app@sha256:3e03cacad60be45d22a13f2dd90a46fb53e8b50570cb59a0b779f5179d0c33cb"
           imagePullPolicy: IfNotPresent
           command: ["python","-c","exec(open('/etc/pw/check.py').read())"]
           securityContext:
@@ -492,7 +492,7 @@ spec:
       containers:
         - name: worker
           command: ["python","cluster.py","worker"]
-          image: "registry.example.invalid/security/platewise/app@sha256:c2c9829a800904ef1f3bd5a9d7a0df2b23812abacbacc68cead9a9f643139284"
+          image: "registry.example.invalid/security/platewise/app@sha256:3e03cacad60be45d22a13f2dd90a46fb53e8b50570cb59a0b779f5179d0c33cb"
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

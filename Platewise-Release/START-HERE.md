@@ -1,4 +1,4 @@
-# Platewise offline release · v2.2.6
+# Platewise offline release · v2.2.7
 
 [Excel comparison guide](04-Training/Excel-comparison.md) | [Offline comparison tool](03-Reports/Platewise-Compare.html)
 
@@ -18,7 +18,7 @@
 
 [Start on this Mac](09-Mac/README.md) · [Windows User Edition](01-Windows/WINDOWS-USER.md) · [Road objects and notification controls](04-Training/Movie-settings.md) · [False alarm checks](03-Reports/False-alerts.md)
 
-## Platewise 2.2.6
+## Platewise 2.2.7
 
 Open the [interactive workflow](04-Training/Workflow.html) offline for before-and-after examples and a watchlist exercise. See the algorithm training slides in [PowerPoint](04-Training/Algorithms.pptx) or [PDF](04-Training/Algorithms.pdf). Explore [Egyptian and Iranian plate examples](04-Training/plate-recovery.html). The [algorithm guide](03-Reports/Algorithms-and-workflows.pdf) explains image recovery, regional OCR, frame fusion, scoring and human decisions. See [safety operations](03-Reports/Safety-operations.md) for local access, alerts, audit checks and retention.
 
@@ -26,14 +26,14 @@ Read [the workstation video update](04-Training/Movie-settings.md) for the new q
 
 ## Choose one package
 
-For your existing OpenShift namespace, start with the [HA deployment guide](08-OpenShift/README.md) and [architecture diagram](08-OpenShift/architecture.html). Transfer Platewise-OpenShift-HA-2.2.5-amd64.tar and independently verify its digest. It includes the Jenkins image archive and private GitLab project. The platform team registers Argo CD. The cluster guide covers the shared deployment. Use 08-OpenShift/SETTINGS.md for cluster sizing.
+For your existing OpenShift namespace, start with the [HA deployment guide](08-OpenShift/README.md) and [architecture diagram](08-OpenShift/architecture.html). Transfer Platewise-OpenShift-HA-2.2.7-amd64.tar and independently verify its digest. It includes the Jenkins image archive and private GitLab project. The platform team registers Argo CD. The cluster guide covers the shared deployment. Use 08-OpenShift/SETTINGS.md for cluster sizing.
 
 | Environment | File | Instructions |
 |---|---|---|
 | Windows without administrator privileges | 01-Windows/Platewise-User-Setup-v2.2.7-x64.exe | [Windows user guide](01-Windows/WINDOWS-USER.md) |
-| Linux without root | 02-Linux/Platewise-Linux-User-v2.2.6-x64.tar | [Linux user guide](02-Linux/LINUX-USER.md) |
+| Linux without root | 02-Linux/Platewise-Linux-User-v2.2.7-x64.tar | [Linux user guide](02-Linux/LINUX-USER.md) |
 | Windows with administrator privileges | 01-Windows/Platewise-Setup-v2.2.6-x64.exe | [Machine setup](05-Reference/OFFLINE.md) |
-| Managed Linux or shared Active Directory service | 02-Linux/Platewise-Linux-v2.2.5-x64.tar.gz | [Host setup](05-Reference/OFFLINE.md) and [directory integration](05-Reference/ACTIVE_DIRECTORY.md) |
+| Managed Linux or shared Active Directory service | 02-Linux/Platewise-Linux-v2.2.7-x64.tar.gz | [Host setup](05-Reference/OFFLINE.md) and [directory integration](05-Reference/ACTIVE_DIRECTORY.md) |
 
 Use local editions only on dedicated single-user machines. For application-level company sign-in, use the managed private HTTPS service. Independent workstations do not synchronize automatically.
 

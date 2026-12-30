@@ -30,7 +30,12 @@ if [[ $mode != local ]]; then
   for f in $files; do [[ -s $d/$f ]] || fail "Provide $d/$f per OFFLINE.md"; done
   command -v setfacl >/dev/null || fail 'Host acl package required for directory secrets'
 fi
+if [[ ${2:-} == --ports ]]; then
+  command -v docker >/dev/null || fail 'The port check needs Docker. Install with --with-engine to check ports after engine setup.'
+  docker load -i app.tar.gz
+  ./select-port.sh "$mode" --port="${3:-auto}"
+fi
 if [[ ${2:-} == --models ]]; then
-  docker run --pull never --rm --network none -i platewise-offline:2.2.6-local python - < offline_check.py
+  docker run --pull never --rm --network none -i platewise-offline:2.2.7-local python - < offline_check.py
 fi
 echo "Preflight passed for $mode"

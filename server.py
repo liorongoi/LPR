@@ -32,6 +32,9 @@ BASE = Path(os.environ.get('PLATEWISE_DATA', ROOT)).resolve()
 DATA = BASE / '.jobs'
 learning.ROOT = BASE / '.alphabet'
 ORIGIN=os.getenv('PLATEWISE_ORIGIN','')
+PORT=int(os.environ.get('PLATEWISE_LOCAL_PORT','8765')) if sys.platform=='linux' and not ORIGIN else 8765
+if not 1024<=PORT<=65535:
+    raise ValueError('Invalid local TCP port')
 ADMINS={x.strip().lower() for x in os.getenv('PLATEWISE_ADMINS','').split(',') if x.strip()}
 actor=ContextVar('actor',default='system')
 MAX_BYTES=int(os.getenv('PLATEWISE_MAX_MIB','512'))*1024**2
@@ -401,7 +404,7 @@ class Handler:
 
     def route(self):
         host = self.headers.get('Host')
-        port = 8765
+        port = PORT
         if self.command not in ('GET','POST'):
             return self.send({'error':'Method not allowed'},code=405)
         url = urlsplit(self.path)
@@ -661,6 +664,6 @@ if __name__=='__main__':
     restore()
     queue_log('starting local queue')
     ensure_engine()
-    print('Platewise http://127.0.0.1:8765',flush=True)
-    serve(application,listen='127.0.0.1:8765',threads=5,connection_limit=48,
+    print(f'Platewise http://127.0.0.1:{PORT}',flush=True)
+    serve(application,listen=f'127.0.0.1:{PORT}',threads=5,connection_limit=48,
           max_request_body_size=MAX_BYTES+1,channel_timeout=180)
