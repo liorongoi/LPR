@@ -1,0 +1,150 @@
+{{- $n := include "pw.name" . -}}
+{{- $root := . }}
+{{- range $role := list "web" "worker" }}
+{{- $tier := index $root.Values $role }}
+{{- $web := eq $role "web" }}
+{{- $resources := ternary $root.Values.resources.app $root.Values.resources.worker $web }}
+{{- with $root }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $n }}-{{ $role }}
+  labels:
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    app.kubernetes.io/component: {{ $role }}
+    {{- include "pw.labels" . | nindent 4 }}
+spec:
+  {{- if not $tier.autoscaling }}
+  replicas: {{ $tier.replicas }}
+  {{- end }}
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  progressDeadlineSeconds: 1200
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: {{ $role }}
+      {{- include "pw.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+        app.kubernetes.io/component: {{ $role }}
+        {{- include "pw.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ $n }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ ternary 90 180 $web }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ .Release.Name | quote }}
+              app.kubernetes.io/component: {{ $role }}
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ .Release.Name | quote }}
+              app.kubernetes.io/component: {{ $role }}
+      nodeSelector: {kubernetes.io/os: linux, kubernetes.io/arch: amd64}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      {{- with .Values.pullSecret }}
+      imagePullSecrets:
+        - name: {{ . | quote }}
+      {{- end }}
+      initContainers:
+        - name: preflight
+          image: {{ include "pw.app" . | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python","-c","exec(open('/etc/pw/check.py').read())"]
+          securityContext:
+            {{- include "pw.sec" . | nindent 12 }}
+          resources:
+            {{- toYaml $resources | nindent 12 }}
+          env:
+            - {name: HOME, value: /tmp}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /etc/pw, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      containers:
+        - name: {{ ternary "app" "worker" $web }}
+          command: ["python","cluster.py","{{ $role }}"]
+          image: {{ include "pw.app" . | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            {{- include "pw.sec" . | nindent 12 }}
+          resources:
+            {{- toYaml $resources | nindent 12 }}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PLATEWISE_DATA, value: /data}
+            - {name: TMPDIR, value: /tmp}
+            {{- if $web }}
+            - {name: PLATEWISE_MAX_MIB, value: {{ .Values.maxUploadMiB | quote }}}
+            - {name: PW_ROUTE, value: {{ .Values.host | quote }}}
+            - {name: PLATEWISE_LOCAL_PORT, value: {{ .Values.podPort | quote }}}
+            {{- end }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: scratch, mountPath: /tmp}
+          {{- if $web }}
+          startupProbe:
+            exec:
+              command: [python, -c, "import socket; socket.create_connection(('127.0.0.1',{{ .Values.podPort }}),3).close()"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            exec:
+              command: [python, -c, "from urllib.request import urlopen; [urlopen('http://127.0.0.1:'+s,timeout=3).close() for s in ('{{ .Values.podPort }}/health',)]"]
+            timeoutSeconds: 8
+            periodSeconds: 15
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: [python, -c, "import socket; socket.create_connection(('127.0.0.1',{{ .Values.podPort }}),4).close()"]
+            timeoutSeconds: 6
+            periodSeconds: 30
+            failureThreshold: 5
+          ports:
+            - {name: http, containerPort: {{ .Values.podPort }}}
+          {{- else }}
+          readinessProbe:
+            exec:
+              command: ["python","-c","import os,time,sys; sys.exit(time.time()-os.stat('/tmp/platewise-worker').st_mtime>300)"]
+            periodSeconds: 20
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["python","-c","import os,time,sys; sys.exit(time.time()-os.stat('/tmp/platewise-worker').st_mtime>900)"]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-data" $n) .Values.storage.existingClaim | quote }}
+        - name: config
+          configMap: {name: {{ $n }}-config}
+        - name: scratch
+          {{- if not $web }}
+          emptyDir: {sizeLimit: 2Gi}
+          {{- else }}
+          emptyDir: {sizeLimit: {{ printf "%dMi" (add 512 (mul 5 .Values.maxUploadMiB)) | quote }}}
+          {{- end }}
+{{- end }}
+{{- end }}

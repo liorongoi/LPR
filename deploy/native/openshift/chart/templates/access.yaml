@@ -1,0 +1,57 @@
+{{- $n := include "pw.name" . -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $n }}
+  labels:
+    {{- include "pw.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $n }}
+  labels:
+    {{- include "pw.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/component: web
+    {{- include "pw.labels" . | nindent 4 }}
+  ports:
+    - {name: http, port: {{ .Values.servicePort }}, targetPort: http}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ $n }}
+  labels:
+    {{- include "pw.labels" . | nindent 4 }}
+  annotations:
+    haproxy.router.openshift.io/timeout: 10m
+spec:
+  host: {{ .Values.host | quote }}
+  to: {kind: Service, name: {{ $n }}}
+  port: {targetPort: http}
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $n }}
+  labels:
+    {{- include "pw.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      {{- include "pw.labels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.ingressNamespace | quote }}
+      ports: [{protocol: TCP, port: {{ .Values.podPort }}}]
+  egress: []

@@ -1,0 +1,484 @@
+---
+# Source: platewise/templates/access.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platewise
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/name: platewise
+      app.kubernetes.io/instance: "platewise"
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "openshift-ingress"
+      ports: [{protocol: TCP, port: 8765}]
+  egress: []
+---
+# Source: platewise/templates/scaling.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platewise-worker
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  policyTypes: [Ingress, Egress]
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: platewise
+      app.kubernetes.io/instance: "platewise"
+      app.kubernetes.io/component: worker
+  ingress: []
+  egress: []
+---
+# Source: platewise/templates/scaling.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: platewise-web
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: platewise
+      app.kubernetes.io/instance: "platewise"
+      app.kubernetes.io/component: web
+---
+# Source: platewise/templates/scaling.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: platewise-worker
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: platewise
+      app.kubernetes.io/instance: "platewise"
+      app.kubernetes.io/component: worker
+---
+# Source: platewise/templates/access.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: platewise
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+automountServiceAccountToken: false
+---
+# Source: platewise/templates/config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platewise-config
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+data:
+  check.py: |
+    import os, tempfile, fcntl, server, vision, cv2, scripts_ocr, regional
+    with tempfile.TemporaryFile(dir='/data') as f:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    for k in regional.DIGESTS:
+        regional.session(k)
+    for k in vision.DIGESTS:
+        vision._model(k)
+    scripts_ocr._model()
+    image=cv2.imread('static/car.jpg')
+    if image is None or not vision.detect(image,image):
+        raise RuntimeError('Sample detection failed')
+    print('Storage and model preflight passed')
+---
+# Source: platewise/templates/storage.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: platewise-data
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: "your-rwx-class"
+  resources:
+    requests:
+      storage: "500Gi"
+---
+# Source: platewise/templates/access.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: platewise
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  selector:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+# Source: platewise/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: platewise-web
+  labels:
+    app.kubernetes.io/version: "2.3.2"
+    app.kubernetes.io/component: web
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  progressDeadlineSeconds: 1200
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/name: platewise
+      app.kubernetes.io/instance: "platewise"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/version: "2.3.2"
+        app.kubernetes.io/component: web
+        app.kubernetes.io/name: platewise
+        app.kubernetes.io/instance: "platewise"
+      annotations:
+        checksum/config: 0e80d47cd0fec6f3b459c92c1fa8ae39097a83d0552eeb94eb95299222b794b3
+    spec:
+      serviceAccountName: platewise
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 90
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "platewise"
+              app.kubernetes.io/component: web
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "platewise"
+              app.kubernetes.io/component: web
+      nodeSelector: {kubernetes.io/os: linux, kubernetes.io/arch: amd64}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      imagePullSecrets:
+        - name: "jfrog-pull"
+      initContainers:
+        - name: preflight
+          image: "registry.example.invalid/security/platewise/app@sha256:488387f77617ec72b3a073e5bdade65371333c795f842d85d637b43aa3ee6f80"
+          imagePullPolicy: IfNotPresent
+          command: ["python","-c","exec(open('/etc/pw/check.py').read())"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 5Gi
+              memory: 6Gi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 1Gi
+              memory: 2Gi
+          env:
+            - {name: HOME, value: /tmp}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /etc/pw, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      containers:
+        - name: app
+          command: ["python","cluster.py","web"]
+          image: "registry.example.invalid/security/platewise/app@sha256:488387f77617ec72b3a073e5bdade65371333c795f842d85d637b43aa3ee6f80"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 5Gi
+              memory: 6Gi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 1Gi
+              memory: 2Gi
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PLATEWISE_DATA, value: /data}
+            - {name: TMPDIR, value: /tmp}
+            - {name: PLATEWISE_MAX_MIB, value: "512"}
+            - {name: PW_ROUTE, value: "platewise.apps.example.invalid"}
+            - {name: PLATEWISE_LOCAL_PORT, value: "8765"}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: scratch, mountPath: /tmp}
+          startupProbe:
+            exec:
+              command: [python, -c, "import socket; socket.create_connection(('127.0.0.1',8765),3).close()"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            exec:
+              command: [python, -c, "from urllib.request import urlopen; [urlopen('http://127.0.0.1:'+s,timeout=3).close() for s in ('8765/health',)]"]
+            timeoutSeconds: 8
+            periodSeconds: 15
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: [python, -c, "import socket; socket.create_connection(('127.0.0.1',8765),4).close()"]
+            timeoutSeconds: 6
+            periodSeconds: 30
+            failureThreshold: 5
+          ports:
+            - {name: http, containerPort: 8765}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: "platewise-data"
+        - name: config
+          configMap: {name: platewise-config}
+        - name: scratch
+          emptyDir: {sizeLimit: "3072Mi"}
+---
+# Source: platewise/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: platewise-worker
+  labels:
+    app.kubernetes.io/version: "2.3.2"
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  progressDeadlineSeconds: 1200
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: worker
+      app.kubernetes.io/name: platewise
+      app.kubernetes.io/instance: "platewise"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/version: "2.3.2"
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/name: platewise
+        app.kubernetes.io/instance: "platewise"
+      annotations:
+        checksum/config: 0e80d47cd0fec6f3b459c92c1fa8ae39097a83d0552eeb94eb95299222b794b3
+    spec:
+      serviceAccountName: platewise
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 180
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "platewise"
+              app.kubernetes.io/component: worker
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "platewise"
+              app.kubernetes.io/component: worker
+      nodeSelector: {kubernetes.io/os: linux, kubernetes.io/arch: amd64}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      imagePullSecrets:
+        - name: "jfrog-pull"
+      initContainers:
+        - name: preflight
+          image: "registry.example.invalid/security/platewise/app@sha256:488387f77617ec72b3a073e5bdade65371333c795f842d85d637b43aa3ee6f80"
+          imagePullPolicy: IfNotPresent
+          command: ["python","-c","exec(open('/etc/pw/check.py').read())"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            limits:
+              cpu: "4"
+              ephemeral-storage: 3Gi
+              memory: 12Gi
+            requests:
+              cpu: "2"
+              ephemeral-storage: 1Gi
+              memory: 4Gi
+          env:
+            - {name: HOME, value: /tmp}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /etc/pw, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      containers:
+        - name: worker
+          command: ["python","cluster.py","worker"]
+          image: "registry.example.invalid/security/platewise/app@sha256:488387f77617ec72b3a073e5bdade65371333c795f842d85d637b43aa3ee6f80"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            limits:
+              cpu: "4"
+              ephemeral-storage: 3Gi
+              memory: 12Gi
+            requests:
+              cpu: "2"
+              ephemeral-storage: 1Gi
+              memory: 4Gi
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PLATEWISE_DATA, value: /data}
+            - {name: TMPDIR, value: /tmp}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: scratch, mountPath: /tmp}
+          readinessProbe:
+            exec:
+              command: ["python","-c","import os,time,sys; sys.exit(time.time()-os.stat('/tmp/platewise-worker').st_mtime>300)"]
+            periodSeconds: 20
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["python","-c","import os,time,sys; sys.exit(time.time()-os.stat('/tmp/platewise-worker').st_mtime>900)"]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: "platewise-data"
+        - name: config
+          configMap: {name: platewise-config}
+        - name: scratch
+          emptyDir: {sizeLimit: 2Gi}
+---
+# Source: platewise/templates/scaling.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: platewise-web
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: platewise-web}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 65}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - {type: Pods, value: 2, periodSeconds: 60}
+    scaleDown:
+      stabilizationWindowSeconds: 600
+      policies:
+        - {type: Pods, value: 1, periodSeconds: 120}
+---
+# Source: platewise/templates/scaling.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: platewise-worker
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: platewise-worker}
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 55}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - {type: Pods, value: 2, periodSeconds: 60}
+    scaleDown:
+      stabilizationWindowSeconds: 600
+      policies:
+        - {type: Pods, value: 1, periodSeconds: 120}
+---
+# Source: platewise/templates/access.yaml
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: platewise
+  labels:
+    app.kubernetes.io/name: platewise
+    app.kubernetes.io/instance: "platewise"
+  annotations:
+    haproxy.router.openshift.io/timeout: 10m
+spec:
+  host: "platewise.apps.example.invalid"
+  to: {kind: Service, name: platewise}
+  port: {targetPort: http}
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

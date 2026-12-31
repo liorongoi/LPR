@@ -19,7 +19,9 @@ done
 ./check.sh
 source ./network.sh
 select_lan
-echo 'Plain HTTP. Everyone allowed on this network can see, edit and delete all jobs.'
+echo 'Plain HTTP is unencrypted. Use only on a trusted, isolated network.'
+echo 'Each Chrome profile gets its own job workspace. Watchlists and training examples are shared.'
+echo 'Anyone with a workspace recovery file can access and delete its jobs. Keep it private.'
 if [[ -t 0 && -z $port ]]; then ask=yes; fi
 unset DOCKER_CONTEXT
 export DOCKER_HOST=unix:///var/run/docker.sock PATH=/opt/platewise-engine:$PATH

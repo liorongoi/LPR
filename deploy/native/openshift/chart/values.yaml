@@ -1,0 +1,32 @@
+imageDigests:
+  app: sha256:488387f77617ec72b3a073e5bdade65371333c795f842d85d637b43aa3ee6f80
+podPort: 8765
+servicePort: 8080
+registry: registry.example.invalid/security/platewise
+host: platewise.apps.example.invalid
+pullSecret: ""
+storage:
+  existingClaim: ""
+  size: 500Gi
+  className: ""
+maxUploadMiB: 512
+ingressNamespace: openshift-ingress
+web:
+  replicas: 2
+  autoscaling: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPU: 65
+worker:
+  replicas: 2
+  autoscaling: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPU: 55
+resources:
+  app:
+    requests: {cpu: 500m, memory: 2Gi, ephemeral-storage: 1Gi}
+    limits: {cpu: "2", memory: 6Gi, ephemeral-storage: 5Gi}
+  worker:
+    requests: {cpu: "2", memory: 4Gi, ephemeral-storage: 1Gi}
+    limits: {cpu: "4", memory: 12Gi, ephemeral-storage: 3Gi}

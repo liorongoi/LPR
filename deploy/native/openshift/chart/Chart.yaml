@@ -1,0 +1,6 @@
+apiVersion: v2
+name: platewise
+description: Multi-worker HA Platewise for disconnected OpenShift with private browser workspaces
+version: 2.3.2
+appVersion: "2.3.2"
+type: application

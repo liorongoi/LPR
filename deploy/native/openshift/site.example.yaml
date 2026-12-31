@@ -1,0 +1,10 @@
+# Replace placeholders with approved internal values before deployment.
+registry: registry.example.invalid/security/platewise
+host: platewise.apps.example.invalid
+pullSecret: jfrog-pull
+podPort: 8765
+servicePort: 8080
+storage:
+  className: your-rwx-class
+  size: 500Gi
+maxUploadMiB: 512

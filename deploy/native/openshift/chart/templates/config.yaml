@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pw.name" . }}-config
+  labels:
+    {{- include "pw.labels" . | nindent 4 }}
+data:
+  check.py: |
+    import os, tempfile, fcntl, server, vision, cv2, scripts_ocr, regional
+    with tempfile.TemporaryFile(dir='/data') as f:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    for k in regional.DIGESTS:
+        regional.session(k)
+    for k in vision.DIGESTS:
+        vision._model(k)
+    scripts_ocr._model()
+    image=cv2.imread('static/car.jpg')
+    if image is None or not vision.detect(image,image):
+        raise RuntimeError('Sample detection failed')
+    print('Storage and model preflight passed')
